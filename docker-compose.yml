@@ -1,0 +1,43 @@
+version: '3.9'
+services:
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    ports:
+      - "5551:5551"
+
+  event-service:
+    build: ./event-service
+    container_name: event-service
+    ports:
+      - "5552:5552"
+    depends_on:
+      - user-service
+
+  registration-service:
+    build: ./registration-service
+    container_name: registration-service
+    ports:
+      - "5553:5553"
+    depends_on:
+      - user-service
+      - event-service
+
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    ports:
+      - "5554:5554"
+    depends_on:
+      - user-service
+
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_USER: npep_user
+      POSTGRES_PASSWORD: test1234
+      POSTGRES_DB: npep_db
+    ports:
+      - "5432:5432"
+
