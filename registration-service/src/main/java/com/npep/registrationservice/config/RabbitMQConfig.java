@@ -11,20 +11,10 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RabbitMQConfig {
+
     @Bean
     public TopicExchange exchange() {
         return new TopicExchange("registration.exchange");
-    }
-    @Bean
-    public Queue queue() {
-        return new Queue("registration.queue", false);
-    }
-    @Bean
-    public Binding binding(Queue queue, TopicExchange exchange) {
-        return BindingBuilder.bind(queue)
-                .to(exchange)
-                .with("registration.created");
-
     }
 
     @Bean
