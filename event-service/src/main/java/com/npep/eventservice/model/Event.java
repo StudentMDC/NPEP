@@ -32,6 +32,10 @@ public class Event {
 
     private Integer capacity;
     private Integer registred;
+
+    private Double price;
+    private String image;
+
     private Date createdAt;
     private Date updatedAt;
 }

@@ -17,6 +17,6 @@ public class RegistrationPublisher {
     }
     public void sendRegistration(Registration registration) {
         rabbitTemplate.convertAndSend(exchange, routingKey, registration);
-        System.out.println(" Commande envoyer à la queue: " + registration.getId());
+        System.out.println(" Registration envoye à la queue avec id de registration" + registration.getId());
     }
 }
