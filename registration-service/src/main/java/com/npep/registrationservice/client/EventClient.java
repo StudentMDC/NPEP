@@ -1,6 +1,6 @@
 package com.npep.registrationservice.client;
 
-import com.npep.registrationservice.model.Event;
+import com.npep.registrationservice.dto.EventDto;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.client.RestTemplate;
@@ -16,9 +16,9 @@ public class EventClient {
         this.restTemplate = restTemplate;
     }
 
-    public Event getEventById(Integer id) {
+    public EventDto getEventById(Integer id) {
         try {
-            return restTemplate.getForObject(EVENT_SERVICE_URL + id, Event.class);
+            return restTemplate.getForObject(EVENT_SERVICE_URL + id, EventDto.class);
         } catch (Exception e) {
             System.out.println("Erreur : evenement introuvable -> " + id);
             return null;

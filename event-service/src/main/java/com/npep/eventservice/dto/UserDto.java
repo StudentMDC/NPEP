@@ -1,11 +1,11 @@
-package com.npep.eventservice.model;
+package com.npep.eventservice.dto;
 
 import lombok.Data;
 
 import java.util.List;
 
 @Data
-public class User {
+public class UserDto {
     private Integer id;
     private String name;
     private String email;

@@ -2,7 +2,7 @@ package com.npep.eventservice.service;
 
 import com.npep.eventservice.client.UserClient;
 import com.npep.eventservice.model.Event;
-import com.npep.eventservice.model.User;
+import com.npep.eventservice.dto.UserDto;
 import com.npep.eventservice.repository.EventRepository;
 import org.springframework.stereotype.Service;
 
@@ -21,11 +21,12 @@ public class EventService {
 
     // Créer un événement (seulement si l'utilisateur est PRO)
     public Event create(Event event) {
-        User creator = userClient.getUserById(event.getCreatedBy());
+        UserDto creator = userClient.getUserById(event.getCreatedBy());
         if (creator == null) {
             throw new IllegalArgumentException("Utilisateur créateur introuvable.");
         }
-        if (creator.getRole() != User.Role.PRO) {
+        System.out.println(creator);
+        if (creator.getRole() != UserDto.Role.PRO) {
             throw new IllegalArgumentException("Seuls les utilisateurs PRO peuvent créer des événements.");
         }
         return repo.save(event);
@@ -45,7 +46,7 @@ public class EventService {
     public Event getByIdWithCreator(Integer id) {
         Event event = repo.findById(id).orElse(null);
         if (event != null) {
-            User creator = userClient.getUserById(event.getCreatedBy());
+            UserDto creator = userClient.getUserById(event.getCreatedBy());
             if (creator != null) {
                 System.out.println("Créé par : " + creator.getName() + " (" + creator.getRole() + ")");
             }
@@ -84,8 +85,8 @@ public class EventService {
 
     // Récupérer tous les événements créés par un utilisateur PRO
     public List<Event> getByCreator(Integer proUserId) {
-        User user = userClient.getUserById(proUserId);
-        if (user != null && user.getRole() == User.Role.PRO) {
+        UserDto userDto = userClient.getUserById(proUserId);
+        if (userDto != null && userDto.getRole() == UserDto.Role.PRO) {
             return repo.findAll().stream()
                     .filter(event -> event.getCreatedBy().equals(proUserId))
                     .toList();

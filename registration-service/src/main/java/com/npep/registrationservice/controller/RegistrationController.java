@@ -2,9 +2,10 @@ package com.npep.registrationservice.controller;
 
 import com.npep.registrationservice.client.EventClient;
 import com.npep.registrationservice.client.UserClient;
-import com.npep.registrationservice.model.Event;
+import com.npep.registrationservice.event.RegistrationPublisher;
+import com.npep.registrationservice.dto.EventDto;
 import com.npep.registrationservice.model.Registration;
-import com.npep.registrationservice.model.User;
+import com.npep.registrationservice.dto.UserDto;
 import com.npep.registrationservice.service.RegistrationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -22,18 +23,21 @@ public class RegistrationController {
     UserClient userClient;
     @Autowired
     EventClient eventClient;
+    @Autowired
+    RegistrationPublisher registrationPublisher;
+
 
     @PostMapping("/register")
     public ResponseEntity<?> createRegistration(@RequestBody Registration registration) {
 
         // Get Utilisateur du user service
-        User u = userClient.getUserById(registration.getUserId());
+        UserDto u = userClient.getUserById(registration.getUserId());
         if (u == null) {
             return ResponseEntity.status(404).body("L'utilisateur avec l’ID␣" + registration.getUserId()
                     + "n’existe pas.");
         }
         // Get Utilisateur du event service
-        Event e = eventClient.getEventById(registration.getEventId());
+        EventDto e = eventClient.getEventById(registration.getEventId());
         if (e == null) {
             return ResponseEntity.status(404).body("L'evenement avec l’ID␣" + registration.getEventId()
                     + "n’existe pas.");
@@ -45,6 +49,10 @@ public class RegistrationController {
                 .ticketUrl(registration.getTicketUrl())
                 .status(registration.getStatus())
                 .build());
+
+        // Publier l'événement RabbitMQ
+        registrationPublisher.sendRegistration(created);
+
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 

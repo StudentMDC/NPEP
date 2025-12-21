@@ -1,12 +1,11 @@
-package com.npep.registrationservice.model;
+package com.npep.registrationservice.dto;
 
 import lombok.Data;
 
-import java.util.Date;
 import java.util.List;
 
 @Data
-public class User {
+public class UserDto {
     private Integer id;
     private String name;
     private String email;

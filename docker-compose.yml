@@ -1,0 +1,52 @@
+version: '3.9'
+services:
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    ports:
+      - "5551:5551"
+
+  event-service:
+    build: ./event-service
+    container_name: event-service
+    ports:
+      - "5552:5552"
+    depends_on:
+      - postgres
+      - user-service
+
+  registration-service:
+    build: ./registration-service
+    container_name: registration-service
+    ports:
+      - "5553:5553"
+    depends_on:
+      - postgres
+      - user-service
+      - event-service
+
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    ports:
+      - "5554:5554"
+    depends_on:
+      - postgres
+      - user-service
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"  # management UI
+
+  postgres:
+    image: postgres:15
+    container_name: npep-postgres
+    environment:
+      POSTGRES_DB: npep_db
+      POSTGRES_USER: npep_user
+      POSTGRES_PASSWORD: test1234
+    ports:
+      - "5432:5432"

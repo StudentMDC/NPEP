@@ -1,6 +1,6 @@
 package com.npep.notificationservice.client;
 
-import com.npep.notificationservice.model.User;
+import com.npep.notificationservice.dto.UserDto;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -17,9 +17,9 @@ public class UserClient {
         this.restTemplate = restTemplate;
     }
 
-    public User getUserById(Integer id) {
+    public UserDto getUserById(Integer id) {
         try {
-            return restTemplate.getForObject(USER_SERVICE_URL + id, User.class);
+            return restTemplate.getForObject(USER_SERVICE_URL + id, UserDto.class);
         } catch (Exception e) {
             System.out.println("Erreur : user introuvable -> " + id);
             return null;
