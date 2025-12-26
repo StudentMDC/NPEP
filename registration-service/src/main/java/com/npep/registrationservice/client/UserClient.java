@@ -1,28 +1,16 @@
 package com.npep.registrationservice.client;
 
 import com.npep.registrationservice.dto.UserDto;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
-@Service
-public class UserClient {
+@FeignClient(
+        name = "user-service",
+        url = "${user.service.url}"
+)
+public interface UserClient {
 
-    private final RestTemplate restTemplate;
-
-    @Value("${user.service.url}")
-    private String USER_SERVICE_URL;
-
-    public UserClient(RestTemplate restTemplate) {
-        this.restTemplate = restTemplate;
-    }
-
-    public UserDto getUserById(Integer id) {
-        try {
-            return restTemplate.getForObject(USER_SERVICE_URL + id, UserDto.class);
-        } catch (Exception e) {
-            System.out.println("Erreur : user introuvable -> " + id);
-            return null;
-        }
-    }
+    @GetMapping("/api/user/{id}")
+    UserDto getUserById(@PathVariable("id") Integer id);
 }

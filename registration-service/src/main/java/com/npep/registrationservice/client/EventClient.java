@@ -1,27 +1,16 @@
 package com.npep.registrationservice.client;
 
+
 import com.npep.registrationservice.dto.EventDto;
-import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
-@Service
-public class EventClient {
-    private final RestTemplate restTemplate;
-
-    @Value("${event.service.url}")
-    private String EVENT_SERVICE_URL;
-
-    public EventClient(RestTemplate restTemplate) {
-        this.restTemplate = restTemplate;
-    }
-
-    public EventDto getEventById(Integer id) {
-        try {
-            return restTemplate.getForObject(EVENT_SERVICE_URL + id, EventDto.class);
-        } catch (Exception e) {
-            System.out.println("Erreur : evenement introuvable -> " + id);
-            return null;
-        }
-    }
+@FeignClient(
+        name = "event-service",
+        url = "${event.service.url}"
+)
+public interface EventClient {
+    @GetMapping("/api/event/{id}")
+    EventDto getEventById(@PathVariable("id") Integer id);
 }

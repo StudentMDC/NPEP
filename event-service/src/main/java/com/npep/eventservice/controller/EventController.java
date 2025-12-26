@@ -4,13 +4,14 @@ import com.npep.eventservice.model.Event;
 import com.npep.eventservice.service.EventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("/events")
+@RequestMapping("/api/event")
 //@RequiredArgsConstructor
 public class EventController {
 
@@ -22,12 +23,8 @@ public class EventController {
 
     // Créer un événement
     @PostMapping
-    public Event create(@RequestBody Event event) {
-        try {
-            return service.create(event);
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
-        }
+    public ResponseEntity<?> create(@RequestBody Event event) {
+        return service.create(event);
     }
 
 

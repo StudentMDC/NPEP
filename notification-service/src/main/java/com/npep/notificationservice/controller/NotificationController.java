@@ -1,10 +1,10 @@
 package com.npep.notificationservice.controller;
 
 import com.npep.notificationservice.client.UserClient;
-import com.npep.notificationservice.event.RegistrationConsumer;
 import com.npep.notificationservice.model.Notification;
 import com.npep.notificationservice.dto.UserDto;
 import com.npep.notificationservice.service.NotificationService;
+import feign.FeignException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/notifications")
+@RequestMapping("/api/notification")
 public class NotificationController {
 
     @Autowired
@@ -23,11 +23,17 @@ public class NotificationController {
 
     @PostMapping("/send")
     public ResponseEntity<?> createNotification(@RequestBody Notification notification) {
-        // Get Utilisateur du user service
-        UserDto u = userClient.getUserById(notification.getUserId());
+        UserDto u;
+        try {
+            u = userClient.getUserById(notification.getUserId());
+        } catch (FeignException.NotFound e) {
+            System.out.println("FROM THE FeignException");
+            return ResponseEntity.status(404)
+                    .body("L'utilisateur avec l’ID " + notification.getUserId() + " n’existe pas.");
+        }
         if (u == null) {
-            return ResponseEntity.status(404).body("L'utilisateur avec l’ID␣" + notification.getUserId()
-                    + "n’existe pas.");
+            return ResponseEntity.status(404)
+                    .body("L'utilisateur avec l’ID " + notification.getUserId() + " n’existe pas.");
         }
         // Ajouter dans l'objet notification
         Notification created = notificationService.sendNotification(Notification.builder()
@@ -35,8 +41,6 @@ public class NotificationController {
                 .message(notification.getMessage())
                 .type(notification.getType())
                 .build());
-
-
 
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

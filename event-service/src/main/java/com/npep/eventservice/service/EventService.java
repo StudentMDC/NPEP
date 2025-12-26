@@ -4,9 +4,12 @@ import com.npep.eventservice.client.UserClient;
 import com.npep.eventservice.model.Event;
 import com.npep.eventservice.dto.UserDto;
 import com.npep.eventservice.repository.EventRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import feign.FeignException;
 
 @Service
 public class EventService {
@@ -20,17 +23,28 @@ public class EventService {
     }
 
     // Créer un événement (seulement si l'utilisateur est PRO)
-    public Event create(Event event) {
-        UserDto creator = userClient.getUserById(event.getCreatedBy());
+    public ResponseEntity<?> create(Event event) {
+        UserDto creator;
+
+        try {
+            creator = userClient.getUserById(event.getCreatedBy());
+        } catch (FeignException.NotFound e) {
+            return ResponseEntity.status(404)
+                    .body("L'utilisateur avec l’ID " + event.getCreatedBy() + " n’existe pas.");
+        }
         if (creator == null) {
-            throw new IllegalArgumentException("Utilisateur créateur introuvable.");
+            return ResponseEntity.status(404)
+                    .body("L'utilisateur avec l’ID " + event.getCreatedBy() + " n’existe pas.");
         }
-        System.out.println(creator);
         if (creator.getRole() != UserDto.Role.PRO) {
-            throw new IllegalArgumentException("Seuls les utilisateurs PRO peuvent créer des événements.");
+            return ResponseEntity.status(404)
+                    .body("Seuls les utilisateurs PRO peuvent créer des événements.");
         }
-        return repo.save(event);
+
+        repo.save(event);
+        return ResponseEntity.status(HttpStatus.CREATED).body(event);
     }
+
 
     // Récupérer tous les événements
     public List<Event> getAll() {
