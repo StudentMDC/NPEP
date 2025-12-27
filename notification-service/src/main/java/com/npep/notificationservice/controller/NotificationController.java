@@ -39,7 +39,6 @@ public class NotificationController {
         Notification created = notificationService.sendNotification(Notification.builder()
                 .userId(u.getId())
                 .message(notification.getMessage())
-                .type(notification.getType())
                 .build());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -59,7 +58,6 @@ public class NotificationController {
         Notification r = Notification.builder()
                 .userId(10)
                 .message("abc")
-                .type(Notification.NotificationType.SMS)
                 .build();
 
         return r.toString();

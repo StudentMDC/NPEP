@@ -34,7 +34,6 @@ public class RegistrationConsumer {
         notificationService.sendNotification(Notification.builder()
                 .userId(u.getId())
                 .message("You are registered for event " + registrationDto.getEventId())
-                .type(Notification.NotificationType.EMAIL)
                 .build());
 
         System.out.println("Notification sent to user: " + u.getEmail());

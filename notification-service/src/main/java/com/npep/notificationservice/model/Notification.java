@@ -23,14 +23,6 @@ public class Notification {
     private Integer userId;
     private String message;
 
-    @Enumerated(EnumType.STRING)
-    private NotificationType type;
-    public enum NotificationType {
-        EMAIL,
-        SMS,
-        PUSH
-    }
-
     @CreationTimestamp
     @Column(updatable = false, name = "created_at")
     private Date createdAt;

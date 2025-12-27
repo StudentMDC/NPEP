@@ -18,7 +18,7 @@ public class Routes {
     public RouterFunction<ServerResponse> userServiceRoute() {
         return route("user-service")
                 .route(path("/api/user/**"), http())
-                .before(uri("http://localhost:5551"))
+                .before(uri("http://user-service:5551"))
                 .build();
     }
 
@@ -27,7 +27,7 @@ public class Routes {
         // route all paths starting with /api/events/** to event-service
         return route("event-service")
                 .route(path("/api/event/**"), http())
-                .before(uri("http://localhost:5552"))  // target service URL
+                .before(uri("http://event-service:5552"))  // target service URL
                 .build();
     }
 
@@ -35,7 +35,7 @@ public class Routes {
     public RouterFunction<ServerResponse> registrationServiceRoute() {
         return route("registration-service")
                 .route(path("/api/registration/**"), http())
-                .before(uri("http://localhost:5553"))
+                .before(uri("http://registration-service:5553"))
                 .build();
     }
 
@@ -43,7 +43,7 @@ public class Routes {
     public RouterFunction<ServerResponse> notificationServiceRoute() {
         return route("notification-service")
                 .route(path("/api/notification/**"), http())
-                .before(uri("http://localhost:5554"))
+                .before(uri("http://notification-service:5554"))
                 .build();
     }
 
