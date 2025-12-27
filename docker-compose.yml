@@ -1,4 +1,9 @@
 version: '3.8'
+
+networks:
+  npep-network:
+    driver: bridge
+
 services:
   keycloak-postgres:
     container_name: keycloak-postgres
@@ -9,14 +14,17 @@ services:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
       POSTGRES_PASSWORD: password
-      POSTGRES_ROOT_PASSWORD: root
+      # Remove POSTGRES_ROOT_PASSWORD (not valid for Postgres 15)
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U keycloak"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 30s
     ports:
-      - "5432:5432"  # Optional: expose for external access
+      - "5432:5432"
+    networks:
+      - npep-network
 
   keycloak:
     container_name: keycloak
@@ -29,12 +37,20 @@ services:
       KC_DB_PASSWORD: password
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
-      # Add these to fix issuer URL
-      KC_HOSTNAME: host.docker.internal
-      KC_HOSTNAME_PORT: 8181
-      KC_HTTP_PORT: 8080
+
+      # IMPORTANT: Add database connection pool settings
+      KC_DB_POOL_INITIAL_SIZE: 5
+      KC_DB_POOL_MIN_SIZE: 5
+      KC_DB_POOL_MAX_SIZE: 20
+
+      # Simple configuration
       KC_HOSTNAME_STRICT: "false"
       KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_PROXY: edge
+
+      # Optional: Add database connection timeout
+      KC_DB_CONNECTION_TIMEOUT: 30000
+
     ports:
       - "8181:8080"
     volumes:
@@ -42,6 +58,8 @@ services:
     depends_on:
       keycloak-postgres:
         condition: service_healthy
+    networks:
+      - npep-network
 
   loki:
     container_name: loki
@@ -49,6 +67,8 @@ services:
     command: [ '-config.file=/etc/loki/local-config.yaml' ]
     ports:
       - '3100:3100'
+    networks:
+      - npep-network
 
   prometheus:
     container_name: prometheus
@@ -60,6 +80,8 @@ services:
       - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - '9090:9090'
+    networks:
+      - npep-network
 
   tempo:
     container_name: tempo
@@ -71,6 +93,8 @@ services:
     ports:
       - '3110:3100' # Tempo
       - '9411:9411' # zipkin
+    networks:
+      - npep-network
 
   grafana:
     image: grafana/grafana:10.1.0
@@ -83,6 +107,8 @@ services:
       - GF_AUTH_DISABLE_LOGIN_FORM=true
     ports:
       - "3000:3000"
+    networks:
+      - npep-network
 
   user-service:
     build: ./user-service
@@ -93,8 +119,10 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/npep_db
       SPRING_DATASOURCE_USERNAME: npep_user
       SPRING_DATASOURCE_PASSWORD: test1234
-      SPRING_APPLICATION_NAME: event-service
+      SPRING_APPLICATION_NAME: user-service
       LOKI_URL: http://loki:3100/loki/api/v1/push
+    networks:
+      - npep-network
 
   event-service:
     build: ./event-service
@@ -110,6 +138,8 @@ services:
     depends_on:
       - postgres
       - user-service
+    networks:
+      - npep-network
 
   registration-service:
     build: ./registration-service
@@ -120,12 +150,14 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/npep_db
       SPRING_DATASOURCE_USERNAME: npep_user
       SPRING_DATASOURCE_PASSWORD: test1234
-      SPRING_APPLICATION_NAME: event-service
+      SPRING_APPLICATION_NAME: registration-service
       LOKI_URL: http://loki:3100/loki/api/v1/push
     depends_on:
       - postgres
       - user-service
       - event-service
+    networks:
+      - npep-network
 
   notification-service:
     build: ./notification-service
@@ -136,11 +168,13 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/npep_db
       SPRING_DATASOURCE_USERNAME: npep_user
       SPRING_DATASOURCE_PASSWORD: test1234
-      SPRING_APPLICATION_NAME: event-service
+      SPRING_APPLICATION_NAME: notification-service
       LOKI_URL: http://loki:3100/loki/api/v1/push
     depends_on:
       - postgres
       - user-service
+    networks:
+      - npep-network
 
   rabbitmq:
     image: rabbitmq:3-management
@@ -148,6 +182,8 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"  # management UI
+    networks:
+      - npep-network
 
   postgres:
     image: postgres:15
@@ -158,25 +194,36 @@ services:
       POSTGRES_PASSWORD: test1234
     ports:
       - "5433:5432" #CHANGE PORT
+    networks:
+      - npep-network
 
   # API Gateway (Spring Cloud Gateway)
   api-gateway:
     build: ./api-gateway
     container_name: api-gateway
     ports:
-      - "9000:9000"  # Main gateway port
+      - "9000:9000"
     environment:
       SPRING_PROFILES_ACTIVE: docker
       KEYCLOAK_REALM: npep-realm
       SPRING_APPLICATION_NAME: api-gateway
       LOKI_URL: http://loki:3100/loki/api/v1/push
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      - keycloak
-      - user-service
-      - event-service
-      - registration-service
-      - notification-service
-      - rabbitmq
 
+      # IMPORTANT: Set JWT issuer URI for Docker network
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/npep-realm
+
+    networks:
+      - npep-network
+    depends_on:
+      keycloak:
+        condition: service_started
+      user-service:
+        condition: service_started
+      event-service:
+        condition: service_started
+      registration-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
