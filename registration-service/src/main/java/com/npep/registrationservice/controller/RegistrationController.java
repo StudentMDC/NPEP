@@ -74,5 +74,11 @@ public class RegistrationController {
         return registrationService.getAllRegistrations();
     }
 
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<Registration>> getUserRegistrations(@PathVariable Integer userId) {
+        List<Registration> registrations = registrationService.getUserRegistrations(userId);
+        return ResponseEntity.ok(registrations);
+    }
+
 
 }
