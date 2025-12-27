@@ -20,4 +20,8 @@ public class RegistrationService {
     public void deleteRegitration(Integer id) {
         registrationRepository.deleteById(id);
     }
+
+    public List<Registration> getUserRegistrations(Integer userId) {
+        return registrationRepository.findByUserId(userId);
+    }
 }

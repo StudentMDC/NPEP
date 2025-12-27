@@ -39,6 +39,7 @@ public class NotificationController {
         Notification created = notificationService.sendNotification(Notification.builder()
                 .userId(u.getId())
                 .message(notification.getMessage())
+                .isRead(false)
                 .build());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -51,6 +52,34 @@ public class NotificationController {
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<Notification>> getUserNotifications(@PathVariable Integer userId) {
         return ResponseEntity.ok(notificationService.getUserNotifications(userId));
+    }
+
+    @GetMapping("/user/{userId}/unread")
+    public ResponseEntity<List<Notification>> getUnreadNotifications(@PathVariable Integer userId) {
+        List<Notification> unreadNotifications = notificationService.getUnreadNotifications(userId);
+        return ResponseEntity.ok(unreadNotifications);
+    }
+
+    @GetMapping("/user/{userId}/unread/count")
+    public ResponseEntity<Long> getUnreadCount(@PathVariable Integer userId) {
+        Long count = notificationService.getUnreadCount(userId);
+        return ResponseEntity.ok(count);
+    }
+
+    @PutMapping("/{notificationId}/read")
+    public ResponseEntity<?> markAsRead(@PathVariable Integer notificationId) {
+        try {
+            notificationService.markAsRead(notificationId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            return ResponseEntity.status(404).body("Notification non trouvée");
+        }
+    }
+
+    @PutMapping("/user/{userId}/read-all")
+    public ResponseEntity<?> markAllAsRead(@PathVariable Integer userId) {
+        notificationService.markAllAsRead(userId);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/debug")
